@@ -1,0 +1,64 @@
+import glob
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense , Conv2D
+from sklearn.model_selection import train_test_split
+import matplotlib.pyplot as plt
+
+
+
+modi = glob.glob("dataset/modi/*.jpg")
+trump = glob.glob("dataset/trump/*.jpg")
+
+data = np.array(modi+trump)
+labeles = np.array([0]*len(modi)+[1]*len(trump))
+
+x_train,y_train,x_test,y_test = train_test_split(data , labeles , random_state=42 , stratify=labeles , test_size=0.2)
+
+def preprocess(img_path):
+	imgs = [cv2.resize(cv2.imread(p),(128,128))for p in img_path]
+	imgs = [cv2.cvtColor(i,cv2.COLOR_BGR2GRAY)for i in imgs]
+	imgs = np.array(imgs).astype('float')/255.0
+	imgs = np.expand_dims(imgs , axis=-1)
+	return imgs
+
+x_train = preprocess(x_train)
+x_test = preprocess(x_test)
+
+model=Sequential([
+	Conv2D(120 ,(3*3), input_size = (128,128,1) , activation='relu'),
+	MaxPooling((2,2)),
+	Conv2D(64,(3*3),activation='relu'),
+	Flatten(),
+	Dense(64,activation='relu'),
+	Dense(1,activation='sigmoid')
+])
+
+model.compile(
+	optimizer='adam',
+	loss = 'binary_crossentropy',
+	metrics = ['accuracy']
+)
+
+history = model.fit(
+	x_train,y_train,
+	validation_split=0.2,
+	batch_size=10,
+	epochs=5
+)
+
+
+pred = model.predict(x_test[:5])
+
+
+for i in range(5):
+	if(pred[i][0] <0.5):
+		print("modi")
+	else:
+		print("trump")
+	img=cv2.imread(x_test[i])
+	img_rgb = cv2.cvtColor(cv2.COLOR_BGR2RGB)
+	plt.imshow(img_rgb)
+	plt.show()

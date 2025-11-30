@@ -1,0 +1,76 @@
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+
+
+
+df = pd.read_csv("dataset_name.csv")
+
+df['Date'] = df['Date'].to_datetime(df['Date'])
+df = df.sort_values("Date")
+
+
+from sklearn.preprocessing import LabelEncoder , MinMaxScaler
+
+
+
+df['Location'] = LabelEncode().fit_transform(df['Location'])
+same for RainTomorrow and RainToday
+
+
+features= write all features
+target = ['RainTomorrow']
+
+data = df[features].values
+labels = df[target].values
+
+
+
+scaler = MinMaxScaler()
+scaled_data = scaler.fit_transform(data)
+
+def preprocess(x,y,step=30):
+	X,Y = [],[]
+	for i in range(step,len(x)):
+		X.append(x[i-step:i])
+		Y.append(y[i])
+	return np.array(X) , np.array(Y)
+step=30
+x,y = preprocess(scaled_data,labels)
+
+
+
+split = int(0.8*len(x))
+x_train , x_test = x[:split] , x[split:]
+y_train , y_test = y[:split] , y[split:]
+
+
+model = Sequential()
+model.add(LSTM(64,return_sequence=False,input_shape=(step,len(features))))
+model.add(Dense(64,activation='relue'))
+model.add(Dense(1,activation='sigmoid'))
+
+
+model.compile(
+	optimizer ='adam',
+	loss = 'binary_crossentropy',
+	metrics=['accuracy']
+)
+
+histoty = model.fit(
+	x_train,y_train,
+	epochs=10,
+	validation_split=0.2,
+	batch_size=16
+)
+
+test=model.predict(x_test)
+testp = (test > 0.5).astype('int')
+
+for i in range(10):
+    print("p: ",test[i])
+    print("a: ",y_test[i])
+
+
+
+
